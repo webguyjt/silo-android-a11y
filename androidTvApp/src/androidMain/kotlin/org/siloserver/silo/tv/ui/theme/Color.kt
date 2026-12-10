@@ -21,6 +21,9 @@ val DarkOnSurface = SiloOnSurface
 val DarkOnSurfaceVariant = SiloSecondaryText
 val DarkOnPrimary = DarkBackground
 
+// Error text and outlines on the dark surfaces: 7.5:1 on black. [ErrorRed] is
+// 2.9:1 there, so it is only a fill behind light text.
+val ErrorText = Color(0xFFFF6961)
 val ErrorRed = Color(0xFFB00020)
 val SuccessGreen = Color(0xFF34C759)
 

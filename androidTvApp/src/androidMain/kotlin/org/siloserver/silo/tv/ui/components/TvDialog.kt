@@ -34,6 +34,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -150,7 +152,7 @@ fun TvDialogCard(
             .tvModalFocusBoundary()
             .padding(start = 32.dp, end = 32.dp, top = 30.dp, bottom = 28.dp),
     ) {
-        Text(text = title, style = TvPlayerType.ConfirmTitle)
+        Text(text = title, style = TvPlayerType.ConfirmTitle, modifier = Modifier.semantics { heading() })
         if (!message.isNullOrBlank()) {
             Text(text = message, style = TvPlayerType.Body, modifier = Modifier.padding(top = 8.dp))
         }

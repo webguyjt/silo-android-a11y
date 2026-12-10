@@ -79,6 +79,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -2484,7 +2485,9 @@ fun TvPlayerScreen(
             )
         }
     }
-    // Auto-hide the Compose overlay after CONTROLS_AUTO_HIDE_MS.
+    // Auto-hide the Compose overlay after CONTROLS_AUTO_HIDE_MS, or after
+    // however long the viewer's "Time to take action" accessibility setting asks.
+    val accessibilityManager = LocalAccessibilityManager.current
     LaunchedEffect(
         state.showControls,
         state.controlsVisibilityNonce,
@@ -2507,7 +2510,14 @@ fun TvPlayerScreen(
         if (state.showControls && !state.isPaused && !state.hudOpen &&
             !state.isScrubbing && !state.showNextUp && !state.awaitingFirstFrame
         ) {
-            delay(CONTROLS_AUTO_HIDE_MS)
+            delay(
+                accessibilityManager?.calculateRecommendedTimeoutMillis(
+                    originalTimeoutMillis = CONTROLS_AUTO_HIDE_MS,
+                    containsIcons = true,
+                    containsText = true,
+                    containsControls = true,
+                ) ?: CONTROLS_AUTO_HIDE_MS,
+            )
             viewModel.setControlsVisible(false)
         }
     }

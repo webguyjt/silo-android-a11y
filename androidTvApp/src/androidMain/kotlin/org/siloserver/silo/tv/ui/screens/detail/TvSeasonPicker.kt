@@ -49,6 +49,10 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -233,7 +237,10 @@ private fun TvSeriesModeTab(
     TvModeTab(
         isSelected = isSelected,
         onActivated = onActivated,
-        modifier = modifier,
+        modifier = modifier.semantics {
+            role = Role.Tab
+            selected = isSelected
+        },
     ) { labelColor ->
         Text(
             text = title,
@@ -392,6 +399,10 @@ private fun TvSeasonChip(
             .background(fill, shape)
             .border(borderWidth, borderColor, shape)
             .onFocusChanged { isFocused = it.isFocused }
+            .semantics {
+                role = Role.Tab
+                selected = isSelected
+            }
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,

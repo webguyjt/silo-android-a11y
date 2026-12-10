@@ -47,10 +47,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -282,7 +284,10 @@ fun TvMarqueeErrorText(text: String, modifier: Modifier = Modifier) {
     val spoken = stringResource(CommonR.string.shell_marquee_errorSpoken, text)
     Text(
         text,
-        modifier = modifier.clearAndSetSemantics { contentDescription = spoken },
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = spoken
+            liveRegion = LiveRegionMode.Polite
+        },
         color = MarqueeColors.Error,
         fontSize = 14.sp,
         lineHeight = 16.sp,

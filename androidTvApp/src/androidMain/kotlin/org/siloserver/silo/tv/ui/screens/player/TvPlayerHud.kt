@@ -101,7 +101,11 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -814,6 +818,18 @@ private fun HudTabPill(
             .background(bg)
             .focusRequester(focusRequester)
             .focusable(enabled = enabled, interactionSource = interactionSource)
+            .semantics(mergeDescendants = true) {
+                role = Role.Tab
+                selected = isSelected
+                if (enabled) {
+                    onClick {
+                        onFocused()
+                        true
+                    }
+                } else {
+                    disabled()
+                }
+            }
             .padding(horizontal = 15.dp),
         contentAlignment = Alignment.Center,
     ) {

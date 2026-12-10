@@ -53,6 +53,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -609,6 +614,8 @@ private fun CascadeLibraryRow(
         horizontalPadding = CascadeRowPaddingHorizontal,
         verticalPadding = CascadeRowPaddingVertical,
         cornerRadius = CascadeRowCornerRadius,
+        onActivate = { onSelect() },
+        isCurrent = isCurrent,
         onKey = { event ->
             when (event.key) {
                 // Commit on key-UP and consume BOTH phases of Center/Enter. The
@@ -659,6 +666,7 @@ private fun CascadeSectionRow(
         horizontalPadding = CascadeFlyoutRowPaddingHorizontal,
         verticalPadding = CascadeFlyoutRowPaddingVertical,
         cornerRadius = CascadeFlyoutRowCornerRadius,
+        onActivate = { onSelect() },
         onKey = { event ->
             when (event.key) {
                 // Same commit-on-UP + consume-both contract as the library row so
@@ -701,6 +709,7 @@ private fun CascadeActionRow(
         horizontalPadding = CascadeRowPaddingHorizontal,
         verticalPadding = CascadeRowPaddingVertical,
         cornerRadius = CascadeRowCornerRadius,
+        onActivate = onSelect,
         onKey = { event ->
             when (event.key) {
                 Key.DirectionCenter, Key.Enter -> {
@@ -738,6 +747,10 @@ private fun CascadeRowChrome(
     horizontalPadding: androidx.compose.ui.unit.Dp,
     verticalPadding: androidx.compose.ui.unit.Dp,
     cornerRadius: androidx.compose.ui.unit.Dp,
+    /** Select, for accessibility services, which never reach [onKey]. */
+    onActivate: () -> Unit,
+    /** Whether this is the library in use; null where the rows aren't a choice. */
+    isCurrent: Boolean? = null,
     onKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
@@ -759,6 +772,14 @@ private fun CascadeRowChrome(
         rowModifier = rowModifier
             .androidxFocusableRow(interactionSource)
             .onPreviewKeyEvent(onKey)
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                if (isCurrent != null) selected = isCurrent
+                onClick {
+                    onActivate()
+                    true
+                }
+            }
     }
 
     Row(

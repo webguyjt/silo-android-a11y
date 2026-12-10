@@ -50,6 +50,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.delay
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -763,6 +767,10 @@ private fun TvTopMenuTab(
         modifier = modifier
             .focusProperties { this.canFocus = canFocus }
             .focusRequester(focusRequester)
+            .semantics {
+                role = Role.Tab
+                selected = isSelected
+            }
             .height(TvSkyline.tabPillHeight),
     ) {
         Box(

@@ -56,6 +56,14 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -63,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import org.siloserver.silo.common.R as CommonR
 import org.siloserver.silo.common.player.rememberPlayerEndTimeLabel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -103,6 +112,12 @@ data class ChapterInfo(
     val timeSec: Double,
     val title: String? = null,
 )
+
+/**
+ * The smallest move between two clock updates that counts as a seek. Above
+ * playback at high speed, below the shortest skip interval.
+ */
+private const val SPOKEN_SEEK_THRESHOLD_SEC = 4.5
 
 internal fun playerScrubberLabelPosition(
     positionSec: Double,
@@ -249,6 +264,31 @@ fun TvPlayerScrubber(
             .toFloat().coerceIn(0f, 1f)
     } else 0f
     val labelPositionSec = playerScrubberLabelPosition(positionSec, scrubPreviewSec, isScrubbing)
+    // What the bar reports to accessibility services. The clock ticks every
+    // second, and TalkBack re-reads a focused control whenever its state
+    // changes, so ordinary playback holds this still: it follows the clock
+    // while focus is elsewhere, and while focused moves only on a seek.
+    var spokenPositionSec by remember { mutableStateOf(labelPositionSec) }
+    val lastLabelPositionSec = remember { doubleArrayOf(labelPositionSec) }
+    LaunchedEffect(labelPositionSec, isFocused, autoSeekRate) {
+        // A hold moves several times a second; speak where it lands.
+        if (autoSeekRate != 0) return@LaunchedEffect
+        val jumped = abs(labelPositionSec - lastLabelPositionSec[0]) >= SPOKEN_SEEK_THRESHOLD_SEC
+        if (!isFocused || jumped) spokenPositionSec = labelPositionSec
+        lastLabelPositionSec[0] = labelPositionSec
+    }
+    val positionDescription = stringResource(CommonR.string.player_progress_position)
+    val positionState = stringResource(
+        CommonR.string.player_progress_positionState,
+        formatScrubberTime(spokenPositionSec),
+        formatScrubberTime(durationSec),
+    )
+    // One accessibility step is one skip, not the platform's default 5%.
+    val spokenStepCount = if (durationSec > 0) {
+        (durationSec / skipForwardSeconds.coerceAtLeast(1)).roundToInt().coerceAtLeast(1)
+    } else {
+        1
+    }
     val bufferedFrac = if (durationSec > 0) {
         ((positionSec + bufferedAheadSec) / durationSec).toFloat().coerceIn(0f, 1f)
     } else 0f
@@ -371,6 +411,44 @@ fun TvPlayerScrubber(
                             } else false
                         }
                         else -> false
+                    }
+                }
+                // The key handler above is invisible to accessibility services,
+                // so the bar's name, position and actions are declared here.
+                .semantics {
+                    contentDescription = positionDescription
+                    if (durationSec > 0) {
+                        stateDescription = positionState
+                        progressBarRangeInfo = ProgressBarRangeInfo(
+                            current = spokenPositionSec.coerceIn(0.0, durationSec).toFloat(),
+                            range = 0f..durationSec.toFloat(),
+                            steps = spokenStepCount - 1,
+                        )
+                        setProgress { target ->
+                            val delta = target - spokenPositionSec
+                            val stepSec = durationSec / spokenStepCount
+                            if (abs(abs(delta) - stepSec) < 1.0) {
+                                // A step is relative to the live position, which
+                                // has moved on from the last one spoken.
+                                if (delta < 0) onSkipBack() else onSkipForward()
+                            } else {
+                                onBeginScrub()
+                                onUpdateScrub(target.toDouble())
+                                onCommitScrub()
+                            }
+                            true
+                        }
+                    }
+                    // The same as Center on the remote.
+                    onClick {
+                        stopAutoSeek()
+                        val committed = isTimelineScrubbing || isScrubbing
+                        if (committed) {
+                            isTimelineScrubbing = false
+                            onCommitScrub()
+                        }
+                        if (!committed || canToggleAfterCommit) onPlayPause()
+                        true
                     }
                 },
         ) {

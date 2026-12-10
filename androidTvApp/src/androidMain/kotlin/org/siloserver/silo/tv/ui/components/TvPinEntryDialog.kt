@@ -12,7 +12,9 @@ import org.siloserver.silo.model.profile.Profile
 import org.siloserver.silo.tv.ui.components.marquee.TvMarqueeButton
 import org.siloserver.silo.tv.ui.components.marquee.TvMarqueeButtonKind
 import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 
 import androidx.compose.foundation.BorderStroke
@@ -127,7 +129,14 @@ fun TvPinEntryDialog(
                         .semantics { contentDescription = enterPinFor },
                 )
                 PinDots(pinLength = pin.length, error = latestError != null && pin.isEmpty(), modifier = Modifier.padding(top = 17.dp))
-                Box(Modifier.padding(top = 9.dp).height(17.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .padding(top = 9.dp)
+                        .height(17.dp)
+                        // A wrong PIN otherwise only turns the dots red.
+                        .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                    contentAlignment = Alignment.Center,
+                ) {
                     when {
                         latestError != null -> Text(latestError, fontSize = 14.sp, color = MarqueeColors.Error)
                         isVerifying -> Text(stringResource(CommonR.string.pin_checking), fontSize = 14.sp, color = MarqueeColors.InkSecondary)

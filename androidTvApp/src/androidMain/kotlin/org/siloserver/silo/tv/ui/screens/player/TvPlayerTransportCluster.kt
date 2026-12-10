@@ -44,6 +44,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
@@ -244,9 +245,15 @@ private fun TransportIconButton(
                     else -> false
                 }
             }
-            .semantics {
+            .semantics(mergeDescendants = true) {
                 contentDescription = listOfNotNull(description, value).joinToString(", ")
                 role = Role.Button
+                // Select is handled as a raw key above, which accessibility
+                // services can't see or trigger.
+                this.onClick {
+                    onClick()
+                    true
+                }
             }
             .padding(horizontal = if (expanded) 13.dp else 0.dp),
         horizontalArrangement = Arrangement.Center,

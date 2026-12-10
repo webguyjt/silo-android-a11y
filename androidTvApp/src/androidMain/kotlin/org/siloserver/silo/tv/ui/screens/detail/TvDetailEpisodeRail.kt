@@ -561,7 +561,7 @@ private fun TvDetailEpisodeCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Check,
-                        contentDescription = null,
+                        contentDescription = stringResource(CommonR.string.shell_card_watched),
                         tint = Color.Black,
                         modifier = Modifier.size(9.dp * checkScale),
                     )
