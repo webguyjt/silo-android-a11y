@@ -9,6 +9,7 @@ class TvLibraryPillSetTest {
         val expected = listOf(
             TvLibraryPill.Recommended,
             TvLibraryPill.Browse,
+            TvLibraryPill.Genres,
             TvLibraryPill.Collections,
         )
 

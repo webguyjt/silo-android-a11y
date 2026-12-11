@@ -3,6 +3,7 @@ package org.siloserver.silo.tv.ui.shell
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Person
@@ -52,7 +53,7 @@ enum class TvLibraryPill {
             Recommended -> Icons.Filled.AutoAwesome // tvOS `sparkles`
             Collections -> Icons.Filled.Collections // tvOS `square.stack.3d.up`
             Browse -> Icons.Filled.GridView // tvOS `square.grid.2x2`
-            Genres -> Icons.Filled.AutoAwesome
+            Genres -> Icons.Filled.Category
             Alphabet -> Icons.Filled.GridView
             RecentlyAdded -> Icons.Filled.AutoAwesome
             Authors -> Icons.Filled.Person
@@ -71,6 +72,8 @@ enum class TvLibraryPill {
             TvLibraryTabType.Series -> listOf(
                 Recommended,
                 Browse,
+                // A genre row over a filtered grid; tvOS has no equivalent.
+                Genres,
                 Collections,
             )
             TvLibraryTabType.Audiobooks -> listOf(

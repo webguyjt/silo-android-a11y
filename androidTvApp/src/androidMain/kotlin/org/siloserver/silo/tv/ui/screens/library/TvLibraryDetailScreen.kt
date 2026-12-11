@@ -1,5 +1,7 @@
 package org.siloserver.silo.tv.ui.screens.library
 
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import org.siloserver.silo.viewmodel.DetailSeeds
 import org.siloserver.silo.common.i18n.LocaleFormat
 import org.siloserver.silo.common.i18n.text
@@ -986,6 +988,7 @@ private fun GenreChipCloud(
             text = stringResource(if (loading) CommonR.string.library_loadingGenres else CommonR.string.library_genres),
             style = MaterialTheme.typography.titleMedium,
             color = Color.White.copy(alpha = 0.74f),
+            modifier = Modifier.semantics { heading() },
         )
         // One scrollable line, not a 3-row wall — the FlowRow cloud consumed
         // half the viewport and read as clutter (QA 2026-07-08).
