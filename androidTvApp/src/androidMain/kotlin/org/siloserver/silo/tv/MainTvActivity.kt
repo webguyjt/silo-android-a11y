@@ -11,6 +11,7 @@ import android.util.Log
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.view.WindowCompat
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.background
@@ -71,6 +72,10 @@ import org.siloserver.silo.tv.profiles.noAccountOpenButAnotherSignedIn
 import org.siloserver.silo.tv.profiles.onlyOpenTile
 import org.siloserver.silo.tv.profiles.onlyOpenTileIsActive
 import org.siloserver.silo.tv.profiles.restoreLastTile
+import org.siloserver.silo.tv.ui.theme.LocalTvHideBackdrops
+import org.siloserver.silo.tv.ui.theme.LocalTvTextOnlyCards
+import org.siloserver.silo.tv.ui.theme.TvCardStyleStore
+import org.siloserver.silo.tv.ui.theme.TvTextSizeStore
 import org.siloserver.silo.tv.watchnext.WatchNextSeeder
 import org.siloserver.silo.common.ui.marquee.SignInHandoff
 import org.siloserver.silo.common.profiles.ProfileAwayTracker
@@ -197,7 +202,17 @@ class MainTvActivity : ComponentActivity() {
             val profileAwayTracker = remember { get<ProfileAwayTracker>(ProfileAwayTracker::class.java) }
             val profileCoverVisible by profileAwayTracker.selectionRequired.collectAsState()
 
-            SiloTvTheme {
+            val textSizeStore = remember { get<TvTextSizeStore>(TvTextSizeStore::class.java) }
+            val textSize by textSizeStore.size.collectAsState()
+            val cardStyleStore = remember { get<TvCardStyleStore>(TvCardStyleStore::class.java) }
+            val textOnlyCards by cardStyleStore.textOnly.collectAsState()
+            val hideBackdrops by cardStyleStore.hideBackdrops.collectAsState()
+
+            SiloTvTheme(textScale = textSize.scale) {
+              CompositionLocalProvider(
+                  LocalTvTextOnlyCards provides textOnlyCards,
+                  LocalTvHideBackdrops provides hideBackdrops,
+              ) {
                 val resolvedRoute = startRoute
                 val splashVisible = resolvedRoute == null || !splashPlaybackComplete
                 Box(
@@ -276,6 +291,7 @@ class MainTvActivity : ComponentActivity() {
                         }
                     }
                 }
+              }
             }
         }
     }

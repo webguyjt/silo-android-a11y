@@ -20,6 +20,7 @@ import coil3.toBitmap
 import org.siloserver.silo.model.section.SectionItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.siloserver.silo.tv.ui.theme.LocalTvHideBackdrops
 
 /**
  * Shared "ambient backdrop accent" published by the focused hero on Home and
@@ -88,10 +89,12 @@ val LocalAmbientBackdropTint = compositionLocalOf { AmbientBackdropTintState.Emp
 fun rememberAmbientBackdropTintState(): AmbientBackdropTintState {
     val context = LocalContext.current
     val state = remember { AmbientBackdropTintState() }
+    val hideBackdrops = LocalTvHideBackdrops.current
 
-    LaunchedEffect(state.pendingUrl.value) {
+    LaunchedEffect(state.pendingUrl.value, hideBackdrops) {
         val url = state.pendingUrl.value
-        if (url.isNullOrBlank()) {
+        // With backdrops hidden there is no art to match, so skip the decode.
+        if (url.isNullOrBlank() || hideBackdrops) {
             state.acceptAccent(url, null)
             return@LaunchedEffect
         }

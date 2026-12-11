@@ -56,7 +56,9 @@ import org.siloserver.silo.common.overlays.LocalCardOverlayUiState
 import org.siloserver.silo.model.catalog.MediaItemUserState
 import org.siloserver.silo.overlays.CardWatchStatus
 import org.siloserver.silo.overlays.OverlayData
+import org.siloserver.silo.tv.ui.theme.LocalTvTextOnlyCards
 import org.siloserver.silo.tv.ui.theme.RowDimens
+import org.siloserver.silo.tv.ui.theme.TvTextCardWidth
 import org.siloserver.silo.tv.ui.theme.cardScaled
 import org.siloserver.silo.tv.ui.theme.siloCardDefaults
 import org.siloserver.silo.tv.ui.util.tvArtworkAspectRatioForMediaType
@@ -117,9 +119,18 @@ fun TvMediaCard(
     highlighted: Boolean = false,
 ) {
     val overlayState = LocalCardOverlayUiState.current
-    val effectiveAspectRatio = artworkAspectRatio
-        ?: tvArtworkAspectRatioForMediaType(mediaType)
-        ?: (2f / 3f)
+    val textOnly = LocalTvTextOnlyCards.current
+    // Text tiles are always Continue Watching's 16:9 shape and size, so the
+    // title has room on a line instead of wrapping down a narrow poster.
+    val effectiveAspectRatio = if (textOnly) {
+        16f / 9f
+    } else {
+        artworkAspectRatio
+            ?: tvArtworkAspectRatioForMediaType(mediaType)
+            ?: (2f / 3f)
+    }
+    @Suppress("NAME_SHADOWING")
+    val width = if (textOnly) TvTextCardWidth else width
     val height = width / effectiveAspectRatio
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
@@ -128,6 +139,7 @@ fun TvMediaCard(
     val cardFocus = siloCardDefaults(shape = cardShape, outlined = highlighted)
 
     var menuExpanded by remember(contentKey) { mutableStateOf(false) }
+    val metadata = caption ?: year?.takeIf { it > 0 }?.let { LocaleFormat.integer(it, currentNumberLocale()) }
 
     Column(
         modifier = if (fillWidth) {
@@ -194,7 +206,14 @@ fun TvMediaCard(
                 },
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    SpoilerImage(
+                    if (textOnly) {
+                        TvTextCardContent(
+                            title = title,
+                            subtitle = metadata,
+                            topInset = if (userState?.played == true) 34.dp else 10.dp,
+                            bottomInset = if (progress != null && progress > 0f) WatchProgressBarDefaults.BadgeClearance else 10.dp,
+                        )
+                    } else SpoilerImage(
                         hidden = hideArtwork,
                         url = posterUrl,
                         thumbhash = posterThumbhash,
@@ -209,7 +228,7 @@ fun TvMediaCard(
                     // Card-overlay badge layer. Over the poster, under the
                     // watch status + progress bar. Never intercepts focus.
                     val hasProgressBar = progress != null && progress > 0f
-                    if (overlayState.enabled && overlay != null) {
+                    if (!textOnly && overlayState.enabled && overlay != null) {
                         CardOverlays(
                             data = overlay,
                             prefs = overlayState.prefs,
@@ -224,8 +243,18 @@ fun TvMediaCard(
                     // Watched check or episodes left, top-right, on
                     // poster-shaped artwork whether or not badges are on
                     // (web CardWatchStatus); landscape artwork never shows it.
-                    if (effectiveAspectRatio <= 1f) {
-                        CardWatchStatusBadge(CardWatchStatus.of(userState), Modifier.fillMaxSize())
+                    if (effectiveAspectRatio <= 1f || textOnly) {
+                        val watchStatus = CardWatchStatus.of(userState)
+                        if (watchStatus == CardWatchStatus.Watched) {
+                            // A labelled pill in place of the small check.
+                            TvWatchedPill(
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp),
+                            )
+                        } else {
+                            CardWatchStatusBadge(watchStatus, Modifier.fillMaxSize())
+                        }
                     }
 
                     if (badge != null) {
@@ -272,6 +301,9 @@ fun TvMediaCard(
             }
         }
 
+        // A text tile already carries the title and year.
+        if (textOnly) return@Column
+
         Spacer(modifier = Modifier.height(11.dp))
 
         Text(
@@ -291,7 +323,6 @@ fun TvMediaCard(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        val metadata = caption ?: year?.takeIf { it > 0 }?.let { LocaleFormat.integer(it, currentNumberLocale()) }
         if (metadata != null) {
             Text(
                 text = metadata,

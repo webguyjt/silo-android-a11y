@@ -40,6 +40,7 @@ import org.siloserver.silo.common.cards.LocalEpisodeSpoilerPrefs
 import org.siloserver.silo.common.ui.components.ThumbhashImage
 import org.siloserver.silo.model.section.SectionItem
 import kotlin.math.floor
+import org.siloserver.silo.tv.ui.theme.LocalTvHideBackdrops
 
 /**
  * Page-level Skyline backdrop for tvOS-style root screens. Faithful Android
@@ -61,6 +62,9 @@ fun TvRootHeroBackdrop(
     emptyWashColor: Color? = null,
     animateTransition: Boolean = true,
 ) {
+    // Hide Backdrops: the page renders flat, as it does for an item without art.
+    @Suppress("NAME_SHADOWING")
+    val content = content.takeUnless { LocalTvHideBackdrops.current }
     val spoilerPrefs = LocalEpisodeSpoilerPrefs.current
     val tintState = LocalAmbientBackdropTint.current
     val ambientAccent = tintState.accent

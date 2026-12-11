@@ -180,6 +180,24 @@ val androidTvModule = module {
     // androidModule for why every identity reporter resolves this instead of
     // deriving its own answer.
     single { SiloClientBuildIdentity(BuildConfig.BUILD_NUMBER, BuildConfig.RELEASE_CHANNEL) }
+    // Settings → General → Text size. Device-local.
+    single {
+        org.siloserver.silo.tv.ui.theme.TvTextSizeStore(
+            androidContext().getSharedPreferences(
+                org.siloserver.silo.tv.ui.theme.TvTextSizeStore.PREFS_NAME,
+                android.content.Context.MODE_PRIVATE,
+            ),
+        )
+    }
+    // Settings → General → Text-Only Cards. Device-local.
+    single {
+        org.siloserver.silo.tv.ui.theme.TvCardStyleStore(
+            androidContext().getSharedPreferences(
+                org.siloserver.silo.tv.ui.theme.TvCardStyleStore.PREFS_NAME,
+                android.content.Context.MODE_PRIVATE,
+            ),
+        )
+    }
     // Settings → Experimental → Watch Party: on by default only in debug builds.
     single {
         org.siloserver.silo.common.watchparty.WatchPartyExperiment(

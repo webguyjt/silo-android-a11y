@@ -76,6 +76,7 @@ import org.siloserver.silo.model.settings.SeekDirection
 import org.siloserver.silo.model.settings.SeekIntervalSupport
 import org.siloserver.silo.model.settings.SeekIntervals
 import org.siloserver.silo.model.settings.SeekMedia
+import org.siloserver.silo.tv.R as TvR
 import org.siloserver.silo.tv.ui.components.TvDialog
 import org.siloserver.silo.tv.ui.components.TvDialogAction
 import org.siloserver.silo.tv.ui.components.TvDialogActionStyle
@@ -158,6 +159,9 @@ import org.siloserver.silo.tv.ui.theme.Spacing
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.siloserver.silo.common.watchparty.WatchPartyExperiment
+import org.siloserver.silo.tv.ui.theme.TvCardStyleStore
+import org.siloserver.silo.tv.ui.theme.TvTextSize
+import org.siloserver.silo.tv.ui.theme.TvTextSizeStore
 import org.siloserver.silo.viewmodel.HomeViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1051,6 +1055,12 @@ private fun TvGeneralSettingsPane(
     onUseProfileCardDefault: () -> Unit,
 ) {
     var showPosterSizePicker by remember { mutableStateOf(false) }
+    var showTextSizePicker by remember { mutableStateOf(false) }
+    val textSizeStore: TvTextSizeStore = koinInject()
+    val textSize by textSizeStore.size.collectAsState()
+    val cardStyleStore: TvCardStyleStore = koinInject()
+    val textOnlyCards by cardStyleStore.textOnly.collectAsState()
+    val hideBackdrops by cardStyleStore.hideBackdrops.collectAsState()
     var showProfileLaunchPicker by remember { mutableStateOf(false) }
     var showHomeSectionsEditor by remember { mutableStateOf(false) }
     val titleArtStore: TitleArtStore = koinInject()
@@ -1066,6 +1076,35 @@ private fun TvGeneralSettingsPane(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         contentPadding = PaddingValues(bottom = Spacing.xxxl),
     ) {
+        item {
+            // Device-local, never synced: see TvTextSize.
+            SettingsGroup(title = stringResource(CommonR.string.settingsManifest_ui_text_scale_label)) {
+                SettingsValueRow(
+                    label = stringResource(CommonR.string.settingsManifest_ui_text_scale_label),
+                    value = stringResource(textSize.label),
+                    onClick = { showTextSizePicker = true },
+                )
+                SettingsFooterText(
+                    text = stringResource(CommonR.string.settingsManifest_ui_text_scale_description),
+                )
+                SettingsToggleRow(
+                    label = stringResource(TvR.string.tv_display_textOnlyCards),
+                    checked = textOnlyCards,
+                    onCheckedChange = cardStyleStore::setTextOnly,
+                )
+                SettingsFooterText(
+                    text = stringResource(TvR.string.tv_display_textOnlyCards_footer),
+                )
+                SettingsToggleRow(
+                    label = stringResource(TvR.string.tv_display_hideBackdrops),
+                    checked = hideBackdrops,
+                    onCheckedChange = cardStyleStore::setHideBackdrops,
+                )
+                SettingsFooterText(
+                    text = stringResource(TvR.string.tv_display_hideBackdrops_footer),
+                )
+            }
+        }
         item {
             // tvOS General → PROFILE AT LAUNCH. Device-wide and never synced,
             // so it reads the same whichever profile is active.
@@ -1161,6 +1200,19 @@ private fun TvGeneralSettingsPane(
         // For You dropdown (Watchlist/Favorites), the profile menu
         // (Watchlist/Favorites/History), Home (Browse), and each library's
         // cascade (Collections). (QA 2026-07-08.)
+    }
+
+    if (showTextSizePicker) {
+        TvSettingsPickerSheet(
+            title = stringResource(CommonR.string.settingsManifest_ui_text_scale_label),
+            options = TvTextSize.entries.map { PickerOption(it.raw, stringResource(it.label)) },
+            selectedId = textSize.raw,
+            onSelect = { id ->
+                textSizeStore.set(TvTextSize.fromRaw(id))
+                showTextSizePicker = false
+            },
+            onDismiss = { showTextSizePicker = false },
+        )
     }
 
     if (showPosterSizePicker) {

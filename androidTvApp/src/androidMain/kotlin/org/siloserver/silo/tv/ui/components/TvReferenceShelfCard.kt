@@ -35,6 +35,7 @@ import androidx.tv.material3.Text
 import org.siloserver.silo.common.ui.components.SpoilerImage
 import org.siloserver.silo.common.ui.components.DefaultArtworkKind
 import org.siloserver.silo.common.ui.components.ThumbhashImage
+import org.siloserver.silo.tv.ui.theme.LocalTvTextOnlyCards
 import org.siloserver.silo.tv.ui.theme.siloCardDefaults
 import org.siloserver.silo.common.ui.components.WatchProgressBar
 import org.siloserver.silo.common.ui.components.WatchProgressBarDefaults
@@ -66,6 +67,7 @@ fun TvReferenceShelfCard(
     onLongClick: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(12.dp)
+    val textOnly = LocalTvTextOnlyCards.current
     val focus = siloCardDefaults(shape = shape, focusedScale = 1f)
 
     var menuExpanded by remember(contentKey) { mutableStateOf(false) }
@@ -87,6 +89,15 @@ fun TvReferenceShelfCard(
                 .fillMaxSize(),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
+              if (textOnly) {
+                TvTextCardContent(
+                    title = title,
+                    subtitle = listOfNotNull(subtitle?.takeIf { it.isNotBlank() }, detail?.takeIf { it.isNotBlank() })
+                        .joinToString(" • ")
+                        .ifEmpty { null },
+                    bottomInset = if (progress != null && progress > 0f) WatchProgressBarDefaults.BadgeClearance else 10.dp,
+                )
+              } else {
                 SpoilerImage(
                     hidden = hideArtwork,
                     url = imageUrl,
@@ -165,6 +176,8 @@ fun TvReferenceShelfCard(
                     }
                 }
             }
+
+              }
 
             if (progress != null) WatchProgressBar(progress, height = WatchProgressBarDefaults.TvHeight)
 

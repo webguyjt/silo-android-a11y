@@ -43,7 +43,9 @@ import org.siloserver.silo.common.overlays.CardOverlayVariant
 import org.siloserver.silo.common.overlays.CardOverlays
 import org.siloserver.silo.common.overlays.LocalCardOverlayUiState
 import org.siloserver.silo.overlays.OverlayData
+import org.siloserver.silo.tv.ui.theme.LocalTvTextOnlyCards
 import org.siloserver.silo.tv.ui.theme.RowDimens
+import org.siloserver.silo.tv.ui.theme.TvTextCardWidth
 import org.siloserver.silo.tv.ui.theme.cardScaled
 import org.siloserver.silo.tv.ui.theme.siloCardDefaults
 import org.siloserver.silo.common.i18n.LocaleFormat
@@ -100,9 +102,18 @@ fun TvEpisodeCard(
     val cardFocus = siloCardDefaults(shape = cardShape)
 
     var menuExpanded by remember(contentKey) { mutableStateOf(false) }
+    val textOnly = LocalTvTextOnlyCards.current
+    val episodeTag = tvEpisodeTag(seasonNumber, episodeNumber, episodeLabels, airDate)
+    // With the series on the line above, the episode number is what
+    // separates two same-named episodes in a rail, so it leads.
+    val secondaryLine = when {
+        seriesTitle != null -> tvEpisodeTitleLine(seasonNumber, episodeNumber, title, episodeLabels, airDate)
+        episodeTag != null -> episodeTag
+        else -> year?.let { LocaleFormat.integer(it, currentNumberLocale()) }
+    }
 
     Column(
-        modifier = modifier.width(width),
+        modifier = modifier.width(if (textOnly) TvTextCardWidth else width),
     ) {
         TvMediaCardContextMenu(
             expanded = menuExpanded,
@@ -127,6 +138,13 @@ fun TvEpisodeCard(
                 .aspectRatio(16f / 9f),
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
+              if (textOnly) {
+                TvTextCardContent(
+                    title = seriesTitle ?: title,
+                    subtitle = secondaryLine,
+                    bottomInset = if (progress != null && progress > 0f) WatchProgressBarDefaults.BadgeClearance else 10.dp,
+                )
+              } else {
                 SpoilerImage(
                     url = stillUrl,
                     thumbhash = stillThumbhash,
@@ -168,9 +186,14 @@ fun TvEpisodeCard(
                     )
                 }
 
+              }
+
                 if (progress != null) WatchProgressBar(progress, height = WatchProgressBarDefaults.TvHeight)
             }
         }
+
+        // A text tile already carries the title and episode line.
+        if (textOnly) return@Column
 
         Column(
             modifier = Modifier
@@ -190,14 +213,6 @@ fun TvEpisodeCard(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
-            val episodeTag = tvEpisodeTag(seasonNumber, episodeNumber, episodeLabels, airDate)
-            // With the series on the line above, the episode number is what
-            // separates two same-named episodes in a rail, so it leads.
-            val secondaryLine = when {
-                seriesTitle != null -> tvEpisodeTitleLine(seasonNumber, episodeNumber, title, episodeLabels, airDate)
-                episodeTag != null -> episodeTag
-                else -> year?.let { LocaleFormat.integer(it, currentNumberLocale()) }
-            }
             if (secondaryLine != null) {
                 Text(
                     text = secondaryLine,

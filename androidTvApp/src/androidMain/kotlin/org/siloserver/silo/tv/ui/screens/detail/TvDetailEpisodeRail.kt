@@ -85,6 +85,7 @@ import org.siloserver.silo.model.catalog.hasMachineTranslatedOverview
 import org.siloserver.silo.model.settings.EpisodeSpoilers
 import org.siloserver.silo.tv.ui.components.TvMediaCardActions
 import org.siloserver.silo.tv.ui.components.TvMediaCardContextMenu
+import org.siloserver.silo.tv.ui.components.TvWatchedPill
 import org.siloserver.silo.tv.ui.components.bidiIsolated
 import org.siloserver.silo.tv.ui.components.tvEpisodeCardWidth
 import org.siloserver.silo.tv.ui.focus.requestFocusUntilObserved
@@ -106,10 +107,15 @@ import java.util.Locale
 import org.siloserver.silo.common.i18n.isRightToLeftText
 import org.siloserver.silo.common.ui.components.WatchProgressBar
 import org.siloserver.silo.common.ui.components.WatchProgressBarDefaults
+import org.siloserver.silo.tv.ui.theme.LocalTvTextOnlyCards
+import org.siloserver.silo.tv.ui.theme.TvTextCardWidth
+import org.siloserver.silo.tv.ui.components.TvTextCardContent
 
 /** Includes the still, the two-line caption, and vertical rail padding from the first frame. */
 @Composable
 internal fun tvSeriesEpisodeRailHeight(): Dp {
+    // Text tiles carry their caption inside, and are Continue Watching's size.
+    if (LocalTvTextOnlyCards.current) return TvTextCardWidth * (9f / 16f) + 12.dp
     val captionHeight = with(LocalDensity.current) {
         SeriesStillToCaption + SeriesCaptionTitleStyle.lineHeight.toDp() +
             SeriesCaptionLineGap + SeriesCaptionMetadataStyle.lineHeight.toDp()
@@ -458,12 +464,17 @@ private fun TvDetailEpisodeCard(
     // The combined Series page uses the exact same card footprint as Home's
     // Continue Watching rail. Legacy season/episode routes keep their existing
     // geometry so this targeted parity change cannot disturb those layouts.
-    val cardWidth = if (usesSeriesGeometry) tvEpisodeCardWidth() else 230.dp.cardScaled()
+    val textOnly = LocalTvTextOnlyCards.current
+    val cardWidth = when {
+        textOnly -> TvTextCardWidth
+        usesSeriesGeometry -> tvEpisodeCardWidth()
+        else -> 230.dp.cardScaled()
+    }
     val spoilers = LocalEpisodeSpoilerPrefs.current
     val unwatched = EpisodeSpoilers.isUnwatched(episode.userData)
     val visibleOverview = episode.overview
         ?.takeIf { it.isNotBlank() && !spoilers.hidesOverview(unwatched) }
-    val stillHeight = if (usesSeriesGeometry) cardWidth * (9f / 16f) else 130.dp.cardScaled()
+    val stillHeight = if (usesSeriesGeometry || textOnly) cardWidth * (9f / 16f) else 130.dp.cardScaled()
     val cornerRadius = if (usesSeriesGeometry) 8.dp else 5.dp
     val shape = RoundedCornerShape(cornerRadius)
 
@@ -511,74 +522,6 @@ private fun TvDetailEpisodeCard(
         )
 
         // Still
-        Box(
-            modifier = Modifier
-                .width(cardWidth)
-                .height(stillHeight)
-                .then(if (usesSeriesGeometry) Modifier.scale(scale) else Modifier)
-                .shadow(
-                    elevation = if (isFocused) CardOutline.shadowElevation else 8.dp,
-                    shape = shape,
-                    ambientColor = Color.Black,
-                    spotColor = Color.Black,
-                )
-                .clip(shape)
-                .background(DarkSurfaceElevated)
-                .then(
-                    if (isFocused || isCurrent) {
-                        Modifier.border(CardOutline.width, CardOutline.color, shape)
-                    } else {
-                        Modifier
-                    },
-                ),
-        ) {
-            SpoilerImage(
-                url = episode.stillUrl,
-                thumbhash = episode.stillThumbhash,
-                hidden = spoilers.hidesImage(unwatched, episode.stillIsEpisodeStill),
-                contentDescription = episode.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-                defaultArtwork = DefaultArtworkKind.Tv,
-            )
-
-            if (episode.userData?.played == true) {
-                // At the wide cards' overlay scale, like their badges.
-                val checkScale = wideCardOverlayScale()
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.35f)),
-                )
-                Box(
-                    modifier = Modifier
-                        .padding(6.dp * checkScale)
-                        .size(20.dp * checkScale)
-                        .clip(CircleShape)
-                        .background(Color.White)
-                        .align(Alignment.TopEnd),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = stringResource(CommonR.string.shell_card_watched),
-                        tint = Color.Black,
-                        modifier = Modifier.size(9.dp * checkScale),
-                    )
-                }
-            }
-
-            episode.progressFraction()?.let { fraction ->
-                WatchProgressBar(fraction, height = WatchProgressBarDefaults.TvHeight)
-            }
-        }
-
-        // The caption shared with tvOS: "S01E02 · Title" over the air date and
-        // runtime. On the Series page the focused episode's description sits in
-        // the hero above the rail, so those cards leave it out. The current
-        // episode is marked by its still's border, as on tvOS. The card
-        // recomposes on every frame of its focus animation, so the text is built
-        // once per episode.
         val resources = localizedResources()
         val configuration = LocalConfiguration.current
         val dateLocale = currentFormatLocale()
@@ -601,7 +544,79 @@ private fun TvDetailEpisodeCard(
                 runtimeMinutes = episode.runtime,
             )?.text(resources)
         }
+        Box(
+            modifier = Modifier
+                .width(cardWidth)
+                .height(stillHeight)
+                .then(if (usesSeriesGeometry) Modifier.scale(scale) else Modifier)
+                .shadow(
+                    elevation = if (isFocused) CardOutline.shadowElevation else 8.dp,
+                    shape = shape,
+                    ambientColor = Color.Black,
+                    spotColor = Color.Black,
+                )
+                .clip(shape)
+                .background(DarkSurfaceElevated)
+                .then(
+                    if (isFocused || isCurrent) {
+                        Modifier.border(CardOutline.width, CardOutline.color, shape)
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
+            if (textOnly) {
+                TvTextCardContent(
+                    title = title,
+                    subtitle = metadata,
+                    topInset = if (episode.userData?.played == true) 34.dp else 10.dp,
+                    bottomInset = if (episode.progressFraction() != null) WatchProgressBarDefaults.BadgeClearance else 10.dp,
+                )
+            } else {
+                SpoilerImage(
+                    url = episode.stillUrl,
+                    thumbhash = episode.stillThumbhash,
+                    hidden = spoilers.hidesImage(unwatched, episode.stillIsEpisodeStill),
+                    contentDescription = episode.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                    defaultArtwork = DefaultArtworkKind.Tv,
+                )
+            }
+
+            if (episode.userData?.played == true) {
+                // At the wide cards' overlay scale, like their badges.
+                val checkScale = if (textOnly) 1f else wideCardOverlayScale()
+                if (!textOnly) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.35f)),
+                    )
+                }
+                TvWatchedPill(
+                    modifier = Modifier
+                        .padding(6.dp * checkScale)
+                        .align(Alignment.TopEnd),
+                    scale = checkScale,
+                )
+            }
+
+            episode.progressFraction()?.let { fraction ->
+                WatchProgressBar(fraction, height = WatchProgressBarDefaults.TvHeight)
+            }
+        }
+
+        // The caption shared with tvOS: "S01E02 · Title" over the air date and
+        // runtime. On the Series page the focused episode's description sits in
+        // the hero above the rail, so those cards leave it out. The current
+        // episode is marked by its still's border, as on tvOS. The card
+        // recomposes on every frame of its focus animation, so the text is built
+        // once per episode.
+        // The tile carries the title and date; a long-form card keeps its overview.
+        if (textOnly && usesSeriesGeometry) return@Column
         Column(verticalArrangement = Arrangement.spacedBy(if (usesSeriesGeometry) SeriesCaptionLineGap else 4.dp)) {
+          if (!textOnly) {
             Text(
                 text = title,
                 style = if (usesSeriesGeometry) SeriesCaptionTitleStyle else CaptionTitleStyle,
@@ -640,6 +655,7 @@ private fun TvDetailEpisodeCard(
                     TvMachineTranslatedLabel(compact = true, iconSize = 12.dp)
                 }
             }
+          }
             if (!usesSeriesGeometry) {
                 // Outside the Series page (a season or episode page kept when its
                 // series can't be loaded) the hero doesn't follow focus, so the

@@ -1,5 +1,7 @@
 package org.siloserver.silo.tv.ui.components
 
+import org.siloserver.silo.tv.ui.theme.LocalTvTextOnlyCards
+import org.siloserver.silo.tv.ui.theme.TvTextCardWidth
 import org.siloserver.silo.viewmodel.DetailSeeds
 import androidx.compose.ui.res.stringResource
 import org.siloserver.silo.common.R as CommonR
@@ -227,8 +229,13 @@ fun TvCatalogGrid(
         // the min cell width (smaller min → more columns); every caller passes
         // an unscaled base. Fixed callers shift their column count instead
         // (tvPresetGridColumns) before passing it in.
-        columns = fixedColumnCount?.let { GridCells.Fixed(it) }
-            ?: GridCells.Adaptive(minSize = minCellWidth.cardScaled()),
+        columns = if (LocalTvTextOnlyCards.current) {
+            // Text tiles are wide; fit as many as their width allows.
+            GridCells.Adaptive(minSize = TvTextCardWidth)
+        } else {
+            fixedColumnCount?.let { GridCells.Fixed(it) }
+                ?: GridCells.Adaptive(minSize = minCellWidth.cardScaled())
+        },
         horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
         verticalArrangement = Arrangement.spacedBy(verticalSpacing),
         contentPadding = contentPadding,

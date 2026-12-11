@@ -39,8 +39,8 @@ fun Modifier.siloFocus(
     interactionSource: MutableInteractionSource,
     shape: Shape = RoundedCornerShape(6.dp),
     focusedScale: Float = 1.06f,
-    borderColor: Color = AccentLavender,
-    borderWidth: androidx.compose.ui.unit.Dp = 2.dp,
+    borderColor: Color = FocusYellow,
+    borderWidth: androidx.compose.ui.unit.Dp = 4.dp,
 ): Modifier = composed {
     val focused by interactionSource.collectIsFocusedAsState()
     val scale by animateFloatAsState(
@@ -83,8 +83,10 @@ fun Modifier.siloFocus(
  * episode. Mirrors tvOS `TVCardOutline` and `TVCardOutlineButtonStyle`.
  */
 object CardOutline {
-    val width = 2.dp
-    val color = Color.White.copy(alpha = 0.70f)
+    // Solid yellow at 4dp so focus reads from across the room and stands
+    // apart from white text and artwork; tvOS draws 2dp white at 70%.
+    val width = 4.dp
+    val color = FocusYellow
     /** A small lift; tvOS uses the same 5% on every card. */
     const val FocusedScale = 1.05f
     /** The focused card's drop shadow, in place of a light glow. */
@@ -99,7 +101,7 @@ fun cardFocusedScale(focusedScale: Float = CardOutline.FocusedScale): Float =
 
 /**
  * Signature Card focus behavior for TV Material3 [androidx.tv.material3.Card]s
- * (the poster/episode/cast cards): a small lift, the [CardOutline] white
+ * (the poster/episode/cast cards): a small lift, the [CardOutline] yellow
  * outline and a soft drop shadow, matching tvOS's outlined cards. Under
  * reduced motion cards keep their size; the outline and shadow mark focus.
  *

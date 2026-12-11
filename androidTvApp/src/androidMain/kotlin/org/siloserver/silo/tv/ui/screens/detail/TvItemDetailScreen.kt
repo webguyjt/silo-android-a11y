@@ -162,6 +162,7 @@ import org.siloserver.silo.tv.ui.screens.watchparty.rememberTvWatchPartyDetailEn
 import org.siloserver.silo.tv.ui.screens.watchparty.rememberTvWatchPartyDetailOption
 import org.siloserver.silo.tv.ui.screens.watchparty.rememberTvWatchPartyPlayGuard
 import org.siloserver.silo.tv.ui.screens.watchparty.tvWatchPartyItem
+import org.siloserver.silo.tv.ui.theme.LocalTvHideBackdrops
 import org.siloserver.silo.watchtogether.WatchPartyDestination
 import org.siloserver.silo.tv.ui.theme.Spacing
 import org.siloserver.silo.tv.ui.theme.TvSmoothBringIntoViewSpec
@@ -858,7 +859,11 @@ private fun TvDetailContent(
         selectedEditionId = state.selectedEditionId,
         includePlaybackFormats = false,
     )
-    val heroArtwork = resolveTvDetailHeroArtwork(detail, state.nextUpEpisode, spoilerPrefs)
+    val heroArtwork = if (LocalTvHideBackdrops.current) {
+        TvDetailHeroArtwork(url = null, thumbhash = null)
+    } else {
+        resolveTvDetailHeroArtwork(detail, state.nextUpEpisode, spoilerPrefs)
+    }
     val detailPageTint = rememberAmbientBackdropTintState()
     LaunchedEffect(heroArtwork.url) {
         detailPageTint.set(item = null, url = heroArtwork.url)

@@ -65,6 +65,8 @@ private val TvDefaultArtworkMarkMaxSize = 64.dp
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun SiloTvTheme(
+    /** The viewer's [TvTextSize] scale, on top of the system font scale. */
+    textScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
     val deviceDensity = LocalDensity.current
@@ -73,7 +75,7 @@ fun SiloTvTheme(
     // density and apply the tvOS calibration only to text.
     val tvDensity = Density(
         density = deviceDensity.density,
-        fontScale = deviceDensity.fontScale * TvUiFontScale,
+        fontScale = deviceDensity.fontScale * TvUiFontScale * textScale,
     )
 
     MaterialTheme(

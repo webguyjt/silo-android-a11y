@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for this fork's TV display settings. English only for now; Android
+     shows these in every language until translations are added. -->
+<resources>
+    <string name="tv_display_textOnlyCards">Text-Only Cards</string>
+    <string name="tv_display_textOnlyCards_footer">Shows titles on plain tiles in place of posters and artwork.</string>
+    <string name="tv_display_hideBackdrops">Hide Backdrops</string>
+    <string name="tv_display_hideBackdrops_footer">Leaves out the large background art on Home, library and title pages, so they load faster and use less memory.</string>
+</resources>

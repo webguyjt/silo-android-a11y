@@ -1,7 +1,5 @@
 package org.siloserver.silo.tv.ui.shell
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -404,15 +402,6 @@ fun TvTopMenuBar(
         }
     }
 
-    // Focus-driven dim (§5.1): full opacity while the bar is focused, dimmed
-    // otherwise. Composed (multiplied) with the scroll-visibility alpha below
-    // so the hide-on-scroll slide still fades the bar all the way out.
-    val dimAlpha by animateFloatAsState(
-        targetValue = if (isMenuFocused) 1f else TvSkyline.barDimmedOpacity,
-        animationSpec = tween(durationMillis = 200),
-        label = "tvTopMenuBarDim",
-    )
-
     // Where focus lands when it enters the bar from content (UP) — always the
     // currently-selected tab, not whatever the geometric focus search would
     // pick (which, with the old align-zoned layout, wrongly landed in the
@@ -459,12 +448,13 @@ fun TvTopMenuBar(
                 // with the scroll-visibility alpha so the two stack: the bar
                 // dims when content owns focus AND slides out on scroll.
                 translationY = -size.height * (1f - visibility)
-                alpha = visibility * dimAlpha
+                // No focus dim: over bright artwork it took unselected tabs
+                // below 4.5:1. The band below keeps the bar readable.
+                alpha = visibility
             }
-            // No background band of its own: the SHELL draws a fixed top
-            // scrim behind the bar, so the focus dim below only affects the
-            // labels — content stays legibly scrimmed even while the bar is
-            // dimmed (QA 2026-07-08).
+            // A near-solid band, so tabs stay readable over backdrop art that
+            // scrolls or sits behind the bar.
+            .background(TopBarBand)
             .focusGroup()
             .focusProperties {
                 // Suppression must remove the bar from focus search, not merely
@@ -953,3 +943,6 @@ private fun TvTopMenuAvatar(
         }
     }
 }
+
+/** The bar's background: black at 92%, behind every tab and icon. */
+private val TopBarBand = Color.Black.copy(alpha = 0.92f)

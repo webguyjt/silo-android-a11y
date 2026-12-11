@@ -509,6 +509,9 @@ fun TvPlayerScreen(
             .collect(viewModel::showTrickplay)
     }
     var cleanSeekAdjustmentDirection by remember { mutableStateOf(0) }
+    // Set while a Select that paused from clean playback is still held, so its
+    // release can't also click the control that the press just revealed.
+    var selectPausePressHeld by remember { mutableStateOf(false) }
     var cleanSeekAdjustmentRepeated by remember { mutableStateOf(false) }
     var quickSkipCaptureGeneration by remember { mutableStateOf(0L) }
     var quickSkipCaptureActive by remember { mutableStateOf(false) }
@@ -1635,7 +1638,31 @@ fun TvPlayerScreen(
                 TvPlayerRemoteKeyAction.ConsumeOnly,
                 -> true
                 null -> {
-                    if (
+                    val isSelect = event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER ||
+                        event.keyCode == KeyEvent.KEYCODE_ENTER ||
+                        event.keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+                    if (isSelect && selectPausePressHeld) {
+                        // The rest of a press that already toggled playback.
+                        if (event.action == KeyEvent.ACTION_UP) selectPausePressHeld = false
+                        true
+                    } else if (
+                        isSelect &&
+                        event.action == KeyEvent.ACTION_DOWN &&
+                        event.repeatCount == 0 &&
+                        !playerState.showControls
+                    ) {
+                        // OK from clean playback pauses at once and shows the
+                        // controls, rather than only showing them.
+                        selectPausePressHeld = true
+                        if (watchParty != null) {
+                            watchParty.togglePlayPause()
+                        } else {
+                            viewModel.onPlayPause()
+                        }
+                        viewModel.setControlsVisible(true)
+                        requestIdleOverlayFocus(TvIdleOverlayFocusTarget.Transport)
+                        true
+                    } else if (
                         event.action == KeyEvent.ACTION_DOWN &&
                         event.keyCode != KeyEvent.KEYCODE_BACK &&
                         !playerState.showControls
